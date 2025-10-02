@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食事と健康クイズアプリ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Harmony -->
+    <!-- Application Structure Plan: このSPAは、ユーザーが「食事と健康」に関する知識をクイズ形式で確認することに特化しています。開始画面、問題表示画面、結果表示画面の3つの状態を遷移するシンプルな構造で、ユーザーはクイズの開始、解答、次の問題への進行、そして結果確認と再挑戦をスムーズに行えます。学習済みの内容を素早く確認したいユーザーにとって、最も直感的で使いやすいフローを提供するためにこの構造を選択しました。 -->
+    <!-- Visualization & Content Choices: 
+        - クイズ (目的: 理解度測定) -> Vanilla JSによるカスタムクイズ。一問ずつ表示し、即時フィードバックを提供。理由: シンプルなUIで集中力を維持しやすく、解説によって学びを深められるため、単独のクイズアプリとして最適です。
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #FDFBF5;
+            color: #333;
+        }
+    </style>
+</head>
+<body class="antialiased flex flex-col min-h-screen">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-3 flex justify-center items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-teal-700">食事と健康クイズ</h1>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-8 md:py-12 flex-grow flex items-center justify-center">
+
+        <section id="quiz" class="w-full">
+            <h2 class="text-3xl font-bold text-center mb-2 text-teal-800">クイズに挑戦</h2>
+            <p class="text-center text-gray-600 mb-12 max-w-2xl mx-auto">これまでの学習内容をクイズで確認してみましょう。全10問、各2点で20点満点です。自分の理解度を試してみてください。</p>
+            
+            <div id="quiz-container" class="bg-white p-6 md:p-8 rounded-lg shadow-xl max-w-3xl mx-auto">
+                <div id="quiz-start-screen">
+                    <p class="text-center text-lg mb-6">準備ができたら、下のボタンを押してクイズを開始してください。</p>
+                    <button id="start-quiz-btn" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">クイズ開始</button>
+                </div>
+
+                <div id="quiz-question-screen" class="hidden">
+                    <div class="flex justify-between items-baseline mb-4">
+                        <h3 id="question-number" class="text-lg font-bold text-teal-700"></h3>
+                        <p id="question-points" class="text-sm text-gray-500">2点</p>
+                    </div>
+                    <p id="question-text" class="text-xl font-semibold mb-6 min-h-[6rem]"></p>
+                    <div id="answer-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <div id="feedback-area" class="mt-6 p-4 rounded-md hidden"></div>
+                    <button id="next-question-btn" class="w-full mt-6 bg-gray-400 text-white font-bold py-3 px-4 rounded-lg transition-colors hidden">次の問題へ</button>
+                </div>
+                
+                <div id="quiz-result-screen" class="hidden text-center">
+                    <h3 class="text-2xl font-bold mb-4">クイズ終了！</h3>
+                    <p class="text-5xl font-bold text-teal-600 mb-2" id="final-score"></p>
+                    <p class="text-lg text-gray-700 mb-6" id="score-message"></p>
+                    <button id="restart-quiz-btn" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-4 rounded-lg transition-colors">もう一度挑戦する</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-6 py-4 text-center">
+            <p>&copy; 2025 食事と健康クイズアプリ. 毎日の食事が未来のあなたを作ります。</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const quizData = [
+                { question: "健康的な食生活を送る上で、最も基本となる原則は何ですか？", options: ["様々な栄養素をバランス良く摂取すること", "炭水化物を極端に制限すること", "カロリーを減らすために、食事の回数を1日2回にすること", "体に良いとされる特定の食品だけを集中して食べること"], answer: 0, feedback: "体は多様な栄養素を必要としており、それらを偏りなく摂ることが、体の機能を正常に保ち、健康を維持するための基礎となります。" },
+                { question: "五大栄養素のうち、主に筋肉や臓器など、体を作る材料となる栄養素はどれですか？", options: ["タンパク質", "炭水化物", "脂質", "ビタミン"], answer: 0, feedback: "タンパク質は、筋肉、血液、皮膚、髪の毛など、人体の主要な構成成分となる栄養素です。" },
+                { question: "日本の食事の基本「主食・主菜・副菜」のうち、「主菜」の主な役割は何ですか？", options: ["肉、魚、卵、大豆製品などから、主にタンパク質を供給する", "ごはんやパンなどから、主にエネルギー源となる炭水化物を供給する", "野菜やきのこなどから、主にビタミンやミネラルを供給する", "汁物などから、主に水分を補給する"], answer: 0, feedback: "主菜は、体を作るもとになるタンパク質を多く含む食品で構成される、献立の中心となる料理です。" },
+                { question: "塩分（ナトリウム）の過剰な摂取が、主なリスク要因となる生活習慣病はどれですか？", options: ["高血圧", "糖尿病", "骨粗しょう症", "貧血"], answer: 0, feedback: "塩分を過剰に摂取すると、体内の水分量が増加して血液量が増え、血管壁への圧力が高まります。" },
+                { question: "朝食を抜くなどの無理なダイエットが、体にどのような影響を与える可能性がありますか？", options: ["エネルギー不足による、日中の集中力の低下", "長期的に見て、かえって太りやすい体質になる", "必要な栄養素が不足し、肌荒れや貧血の原因となる", "代謝が活性化し、午前中から快調になる"], answer: 0, feedback: "朝食は、脳や体が活動を始めるための重要なエネルギー源であり、欠食は学習や活動の効率を下げることがあります。" },
+                { question: "鉄分が不足することで引き起こされ、めまいや立ちくらみの原因となる症状はどれですか？", options: ["貧血", "脂質異常症", "高血圧", "骨粗しょう症"], answer: 0, feedback: "鉄は血液中で酸素を運ぶヘモグロビンの材料であり、不足すると全身に酸素が十分に行き渡らなくなります。" },
+                { question: "プレゼンテーションで紹介された「健康的な食生活のポイント」は次のうちどれですか？", options: ["よく噛んで食べること", "好きなものだけを食べること", "できるだけ早く食事を終えること", "1日1食にして、総摂取カロリーを抑えること"], answer: 0, feedback: "よく噛むことで、消化を助けるだけでなく、満腹感を得やすくなり、食べ過ぎを防ぐ効果も期待できます。" },
+                { question: "無理なダイエットが引き起こす可能性のある「精神的な影響」として、適切なものはどれですか？", options: ["イライラしやすくなったり、集中力が低下したりする", "心が落ち着き、穏やかな気持ちになる", "友人との関係がより良好になる", "勉強や部活動への意欲が向上する"], answer: 0, feedback: "脳のエネルギー源であるブドウ糖が不足したり、栄養バランスが崩れたりすることで、精神的に不安定になることがあります。" },
+                { question: "「痩せていること＝健康的」ではない、とプレゼンテーションで強調されているのはなぜですか？", options: ["体重が軽くても、栄養失調や筋肉量の低下など、不健康な状態の可能性があるから", "痩せている人は、全員が健康だから", "健康のためには、できるだけ体重を軽くすることが最も重要だから", "体重が増えることは、常に不健康だから"], answer: 0, feedback: "健康とは、体重という数値だけでなく、適切な栄養状態、十分な筋力、そして心身の活力が伴ってこそ成り立ちます。" },
+                { question: "健康的なダイエットの基本的な考え方として、最も適切なものはどれですか？", options: ["バランスの取れた食事と、適度な運動を組み合わせること", "食事は一切変えずに、激しい運動だけを行うこと", "運動はせずに、極端な食事制限だけで体重を減らすこと", "自己流で、できるだけ短期間で効果が出る方法を試すこと"], answer: 0, feedback: "摂取エネルギーと消費エネルギーのバランスを、健康的な方法で整えることが、持続可能で体に負担の少ない方法です。" }
+            ];
+
+            const startScreen = document.getElementById('quiz-start-screen');
+            const questionScreen = document.getElementById('quiz-question-screen');
+            const resultScreen = document.getElementById('quiz-result-screen');
+            const startBtn = document.getElementById('start-quiz-btn');
+            const nextBtn = document.getElementById('next-question-btn');
+            const restartBtn = document.getElementById('restart-quiz-btn');
+
+            const qNum = document.getElementById('question-number');
+            const qText = document.getElementById('question-text');
+            const ansOpts = document.getElementById('answer-options');
+            const feedbackArea = document.getElementById('feedback-area');
+            const finalScore = document.getElementById('final-score');
+            const scoreMsg = document.getElementById('score-message');
+
+            let currentQuestionIndex = 0;
+            let score = 0;
+
+            function startQuiz() {
+                currentQuestionIndex = 0;
+                score = 0;
+                startScreen.classList.add('hidden');
+                resultScreen.classList.add('hidden');
+                questionScreen.classList.remove('hidden');
+                showQuestion();
+            }
+
+            function showQuestion() {
+                resetState();
+                const question = quizData[currentQuestionIndex];
+                qNum.textContent = `質問 ${currentQuestionIndex + 1} / ${quizData.length}`;
+                qText.textContent = question.question;
+                question.options.forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.classList.add('p-3', 'border', 'rounded-lg', 'text-left', 'transition-colors', 'hover:bg-gray-100');
+                    button.dataset.answerIndex = index;
+                    button.addEventListener('click', selectAnswer);
+                    ansOpts.appendChild(button);
+                });
+            }
+            
+            function resetState() {
+                while (ansOpts.firstChild) {
+                    ansOpts.removeChild(ansOpts.firstChild);
+                }
+                feedbackArea.classList.add('hidden');
+                nextBtn.classList.add('hidden');
+                nextBtn.classList.remove('bg-teal-600', 'hover:bg-teal-700');
+                nextBtn.classList.add('bg-gray-400');
+            }
+
+            function selectAnswer(e) {
+                const selectedButton = e.target;
+                const correct = parseInt(selectedButton.dataset.answerIndex) === quizData[currentQuestionIndex].answer;
+                
+                if(correct) {
+                    score += 2;
+                    feedbackArea.innerHTML = `<strong>正解！</strong><br>${quizData[currentQuestionIndex].feedback}`;
+                    feedbackArea.className = 'mt-6 p-4 rounded-md bg-green-100 text-green-800';
+                } else {
+                    feedbackArea.innerHTML = `<strong>不正解...</strong><br>正解は「${quizData[currentQuestionIndex].options[quizData[currentQuestionIndex].answer]}」。<br>${quizData[currentQuestionIndex].feedback}`;
+                    feedbackArea.className = 'mt-6 p-4 rounded-md bg-red-100 text-red-800';
+                }
+                
+                feedbackArea.classList.remove('hidden');
+
+                Array.from(ansOpts.children).forEach(button => {
+                    button.disabled = true;
+                    if(parseInt(button.dataset.answerIndex) === quizData[currentQuestionIndex].answer) {
+                        button.classList.add('bg-green-200', 'border-green-400', 'font-bold');
+                    } else if (button === selectedButton) {
+                        button.classList.add('bg-red-200', 'border-red-400');
+                    } else {
+                         button.classList.add('bg-gray-100');
+                    }
+                     button.classList.remove('hover:bg-gray-100');
+                });
+                
+                if (currentQuestionIndex < quizData.length - 1) {
+                    nextBtn.textContent = '次の問題へ';
+                } else {
+                    nextBtn.textContent = '結果を見る';
+                }
+                nextBtn.classList.remove('hidden', 'bg-gray-400');
+                nextBtn.classList.add('bg-teal-600', 'hover:bg-teal-700');
+            }
+            
+            function showResults() {
+                questionScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                finalScore.textContent = `${score} / 20 点`;
+                let message = "";
+                if (score >= 18) {
+                    message = "素晴らしい！完璧な理解度です。";
+                } else if (score >= 12) {
+                    message = "よくできました！基本的なことは理解できていますね。";
+                } else {
+                    message = "お疲れ様でした。もう一度学習パートを見直してみよう！";
+                }
+                scoreMsg.textContent = message;
+            }
+
+            nextBtn.addEventListener('click', () => {
+                currentQuestionIndex++;
+                if(currentQuestionIndex < quizData.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            });
+
+            startBtn.addEventListener('click', startQuiz);
+            restartBtn.addEventListener('click', startQuiz);
+        });
+    </script>
+</body>
+</html>
